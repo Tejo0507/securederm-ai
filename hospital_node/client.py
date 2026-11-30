@@ -309,7 +309,13 @@ def main():
     )
     args = parser.parse_args()
 
-    if args.partition >= 0 and KAGGLE_DATASET_DIR.exists():
+    if args.partition >= 0:
+        # Falling back to datasets/<node> would train on other data than asked.
+        if not KAGGLE_DATASET_DIR.is_dir():
+            logger.error(
+                "--partition needs the shared dataset, which is not at %s.", KAGGLE_DATASET_DIR
+            )
+            sys.exit(1)
         # Load Kaggle dataset and grab this hospital's partition
         from hospital_node.dataset_loader import (
             KaggleWoundDataset, split_train_val, partition_for_hospitals,
