@@ -166,6 +166,25 @@ if "*" in _cors_origins:
 app.add_middleware(StreamingBodyLimit, max_bytes=lambda: MAX_REQUEST_BODY_BYTES)
 
 
+API_CSP = "default-src 'none'; frame-ancestors 'none'"
+# FastAPI's Swagger UI and ReDoc pages load their scripts and styles from a CDN
+# and start them with an inline script, all of which API_CSP blocks.
+DOCS_CSP = (
+    "default-src 'none'; frame-ancestors 'none'; connect-src 'self'; "
+    "script-src https://cdn.jsdelivr.net 'unsafe-inline'; "
+    "style-src https://cdn.jsdelivr.net https://fonts.googleapis.com 'unsafe-inline'; "
+    "font-src https://fonts.gstatic.com; worker-src blob:; "
+    "img-src 'self' data: https://fastapi.tiangolo.com https://cdn.redoc.ly"
+)
+
+
+def _content_security_policy(path: str) -> str:
+    """The strict policy everywhere except the interactive docs pages, which
+    only exist outside production (their URLs are None there)."""
+    docs_pages = (app.docs_url, app.redoc_url)
+    return DOCS_CSP if path in docs_pages else API_CSP
+
+
 @app.middleware("http")
 async def _security_headers_and_body_limit(request: Request, call_next):
     content_length = request.headers.get("content-length")
@@ -182,13 +201,13 @@ async def _security_headers_and_body_limit(request: Request, call_next):
 
     # Applied to the early 413 and to a 500 as well as to routed responses.
     # Defense-in-depth headers appropriate for a same-origin API server.
-    # CSP is deliberately restrictive: this backend only ever serves JSON
-    # (and cookies), never HTML it renders itself, so there's no reason to
+    # CSP is deliberately restrictive: apart from the development docs pages
+    # this backend only serves JSON (and cookies), so there's no reason to
     # allow any script/style source at all.
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    response.headers["Content-Security-Policy"] = _content_security_policy(request.url.path)
     if IS_PRODUCTION:
         response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
     return response

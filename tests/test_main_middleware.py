@@ -49,6 +49,21 @@ class TestSecurityHeaders:
             == "default-src 'none'; frame-ancestors 'none'"
         )
 
+    @pytest.mark.parametrize("path", ["/docs", "/redoc"])
+    def test_the_docs_pages_may_load_their_scripts(self, client, path):
+        resp = client.get(path)
+        assert resp.status_code == 200
+        policy = resp.headers["Content-Security-Policy"]
+        assert "script-src https://cdn.jsdelivr.net" in policy
+        assert "connect-src 'self'" in policy
+        assert "frame-ancestors 'none'" in policy
+
+    def test_the_schema_keeps_the_strict_policy(self, client):
+        resp = client.get("/openapi.json")
+        assert resp.headers["Content-Security-Policy"] == (
+            "default-src 'none'; frame-ancestors 'none'"
+        )
+
     def test_hsts_only_set_in_production(self, client, monkeypatch):
         monkeypatch.setattr(main_module, "IS_PRODUCTION", False)
         assert "Strict-Transport-Security" not in client.get("/api/health").headers
