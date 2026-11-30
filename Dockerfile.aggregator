@@ -5,6 +5,11 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# With no saved model the aggregator downloads ImageNet weights at start-up.
+# The default cache is under $HOME, which the unprivileged user below does not
+# have, so point it somewhere that user owns.
+ENV TORCH_HOME=/app/.cache/torch
+
 WORKDIR /app
 
 # CPU-only PyTorch: the default PyPI wheel bundles CUDA libraries (>2 GB)
