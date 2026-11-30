@@ -45,7 +45,13 @@ OPTIMIZER = "Adam"
 # ── Federated Learning ───────────────────────────────────────────────────
 AGGREGATOR_HOST = os.getenv("AGGREGATOR_HOST", "127.0.0.1")
 AGGREGATOR_PORT = int(os.getenv("AGGREGATOR_PORT", "8000"))
-AGGREGATOR_URL = f"http://{AGGREGATOR_HOST}:{AGGREGATOR_PORT}"
+# 0.0.0.0 and :: mean "listen everywhere" and cannot be connected to on every
+# system (Windows refuses), so a client on the same machine uses loopback. An
+# IPv6 address needs brackets inside a URL.
+_connect_host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(AGGREGATOR_HOST, AGGREGATOR_HOST)
+if ":" in _connect_host:
+    _connect_host = f"[{_connect_host}]"
+AGGREGATOR_URL = f"http://{_connect_host}:{AGGREGATOR_PORT}"
 FEDERATED_ROUNDS = 5
 # Optional operator credential for the aggregator's read-only admin views
 # (round metrics, final model download) — lets scripts such as run_demo read
