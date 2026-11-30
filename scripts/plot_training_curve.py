@@ -6,6 +6,7 @@ Usage:
 """
 
 import json
+import sys
 
 import matplotlib
 matplotlib.use("Agg")  # headless backend — must precede importing pyplot
@@ -14,19 +15,20 @@ import matplotlib.pyplot as plt  # noqa: E402
 from config.settings import LOGS_DIR  # noqa: E402
 
 
-def main():
+def main() -> int:
+    """Draw the loss curve; returns the process exit code."""
     metrics_path = LOGS_DIR / "round_metrics.json"
 
     if not metrics_path.exists():
-        print(f"No metrics file at {metrics_path}. Run training first.")
-        return
+        print(f"No metrics file at {metrics_path}. Run training first.", file=sys.stderr)
+        return 1
 
     with open(metrics_path) as f:
         metrics = json.load(f)
 
     if not metrics:
-        print("Metrics file is empty.")
-        return
+        print("Metrics file is empty.", file=sys.stderr)
+        return 1
 
     rounds = [m["round"] for m in metrics]
     losses = [m["avg_loss"] for m in metrics]
@@ -44,7 +46,8 @@ def main():
     save_path = LOGS_DIR / "federated_training.png"
     plt.savefig(save_path, dpi=150)
     print(f"Training curve saved -> {save_path}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

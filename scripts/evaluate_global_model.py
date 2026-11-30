@@ -10,6 +10,7 @@ Usage:
 """
 
 import json
+import sys
 
 import torch
 from torch.utils.data import DataLoader
@@ -32,13 +33,17 @@ from model.evaluation import (
 )
 
 
-def main():
+def main() -> int:
+    """Evaluate the saved model; returns the process exit code."""
     device = get_device()
     model_path = CHECKPOINTS_DIR / "global_model.pt"
 
     if not model_path.exists():
-        print(f"No saved model found at {model_path}")
-        return
+        print(f"No saved model found at {model_path}", file=sys.stderr)
+        return 1
+    if not KAGGLE_DATASET_DIR.is_dir():
+        print(f"No dataset found at {KAGGLE_DATASET_DIR}", file=sys.stderr)
+        return 1
 
     # Load validation split
     full_ds = KaggleWoundDataset(str(KAGGLE_DATASET_DIR), training=False)
@@ -104,7 +109,8 @@ def main():
                   f"{r['f1']:>7.3f}{r['support']:>6}")
     print("=" * 52)
     print(f"  Details saved to {LOGS_DIR / 'evaluation.json'}\n")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
