@@ -23,7 +23,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from web_backend.database import DB_PATH
+from web_backend.database import DATABASE_URL, sqlite_file
 
 BACKUP_DIR = Path(__file__).resolve().parent.parent / "backups"
 
@@ -101,7 +101,8 @@ def _at_least_one(value: str) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Back up the SecureDerm AI SQLite database.")
     parser.add_argument(
-        "--source", type=Path, default=DB_PATH, help="Path to the database file to back up."
+        "--source", type=Path, default=None,
+        help="Database file to back up (default: the SQLite file DATABASE_URL names).",
     )
     parser.add_argument(
         "--backup-dir", type=Path, default=BACKUP_DIR, help="Directory to write backups into."
@@ -113,6 +114,15 @@ def main() -> None:
         help="If set, delete older backups beyond this many most-recent ones.",
     )
     args = parser.parse_args()
+    # The database the backend is actually using, not just the default file:
+    # a stale securederm.db would otherwise be backed up in its place.
+    if args.source is None:
+        args.source = sqlite_file(DATABASE_URL)
+    if args.source is None:
+        print(
+            "Error: DATABASE_URL does not name a SQLite file; pass --source.", file=sys.stderr
+        )
+        sys.exit(1)
 
     try:
         dest = backup_database(args.source, args.backup_dir)
