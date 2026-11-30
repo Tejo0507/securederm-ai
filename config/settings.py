@@ -132,10 +132,12 @@ JWT_ALGORITHM = "HS256"
 # and echoes the verification link back in the API response, so signup
 # still works end-to-end with zero configuration.
 SMTP_HOST = os.getenv("SMTP_HOST", "")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+# "or" rather than a getenv default: docker compose passes an unset value
+# through as an empty string, which gave verification mail a blank sender.
+SMTP_PORT = int(os.getenv("SMTP_PORT") or "587")
 SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
-SMTP_FROM_ADDRESS = os.getenv("SMTP_FROM_ADDRESS", SMTP_USER or "no-reply@securederm.local")
+SMTP_FROM_ADDRESS = os.getenv("SMTP_FROM_ADDRESS") or SMTP_USER or "no-reply@securederm.local"
 SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "true").lower() != "false"
 EMAIL_SENDING_CONFIGURED = bool(SMTP_HOST and SMTP_USER and SMTP_PASSWORD)
 
