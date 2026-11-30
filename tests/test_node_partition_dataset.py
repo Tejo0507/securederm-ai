@@ -9,6 +9,8 @@ pytestmark = pytest.mark.federated
 
 def test_a_missing_shared_dataset_stops_the_node(tmp_path, monkeypatch, caplog):
     built = []
+    # Reconfiguring the root logger would detach caplog's handler.
+    monkeypatch.setattr(client_module, "configure_logging", lambda: None)
     monkeypatch.setattr(client_module, "KAGGLE_DATASET_DIR", tmp_path / "absent")
     monkeypatch.setattr(client_module, "HospitalClient", lambda **kwargs: built.append(kwargs))
     monkeypatch.setattr(

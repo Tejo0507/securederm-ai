@@ -32,10 +32,6 @@ from config.settings import (
 from hospital_node.privacy_layer import PrivacyBudgetExceeded
 from hospital_node.train import train_local
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(name)s] %(message)s",
-)
 logger = logging.getLogger("hospital_node")
 
 # Read from the environment rather than a CLI flag so the token doesn't
@@ -287,7 +283,23 @@ class HospitalClient:
         return success
 
 
+def configure_logging() -> None:
+    """Show the node's progress on the console.
+
+    `force` is needed because importing opacus configures the root logger at
+    WARNING, which turned an ordinary basicConfig into a no-op and hid every
+    progress message. Opacus's own per-layer notices stay hidden.
+    """
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(name)s] %(message)s",
+        force=True,
+    )
+    logging.getLogger("opacus").setLevel(logging.WARNING)
+
+
 def main():
+    configure_logging()
     parser = argparse.ArgumentParser(description="SecureDerm AI — Hospital Node")
     parser.add_argument(
         "--node",
