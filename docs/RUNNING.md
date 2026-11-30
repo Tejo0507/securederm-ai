@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Python 3.10+ installed
+- Python 3.11+ installed
 - Virtual environment activated: `.\venv\Scripts\Activate.ps1`
 - Dependencies installed: `pip install -r requirements.txt`
 
@@ -41,12 +41,15 @@ cd D:\securederm-ai
 python -m aggregator.server
 ```
 
-Expected output:
+Expected output (Opacus also lists each layer it replaces; the first start
+downloads the ImageNet weights):
 ```
-2026-03-07 10:00:00 [INFO] Global model initialized (version 1)
-2026-03-07 10:00:00 [INFO] Aggregation server ready on port 8000
-INFO:     Uvicorn running on http://0.0.0.0:8000
-INFO:     Started server process
+INFO:     Started server process [12345]
+INFO:     Waiting for application startup.
+2026-03-07 10:00:00,000 [INFO] Global model initialized (version 1)
+2026-03-07 10:00:00,000 [INFO] Aggregation server ready on port 8000
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 ```
 
 Verify it's running: open http://127.0.0.1:8000/status in a browser.
@@ -63,16 +66,21 @@ cd D:\securederm-ai
 python -m hospital_node.client --node hospital_A --rounds 3
 ```
 
-Expected output:
+Expected output (timings and losses vary):
 ```
-2026-03-07 10:01:00 [hospital_node] Registering node 'hospital_A' ...
-2026-03-07 10:01:00 [hospital_node] Registered as hospital_A (model v1)
-2026-03-07 10:01:00 [hospital_node] === Round 1/3 ===
-2026-03-07 10:01:01 [hospital_node] Downloaded global model v1
-2026-03-07 10:01:01 [hospital_node] Starting local training on datasets\hospital_A ...
-  Epoch 1/2 — loss: 1.3856
-  Epoch 2/2 — loss: 1.2431
-2026-03-07 10:01:15 [hospital_node] Update accepted (aggregated=False, model v1)
+2026-03-07 10:01:00,000 [hospital_node] Registering node 'hospital_A' ...
+2026-03-07 10:01:00,000 [node.hospital_A] [hospital_A] Registered (model v1, 100 samples)
+2026-03-07 10:01:00,000 [hospital_node] === Round 1/3 ===
+2026-03-07 10:01:00,000 [node.hospital_A] [hospital_A] Training round 1
+2026-03-07 10:01:01,000 [node.hospital_A] [hospital_A] Downloading model v1
+2026-03-07 10:01:01,000 [node.hospital_A] [hospital_A] Training locally ...
+2026-03-07 10:01:01,000 [hospital_node] Differential privacy enabled (Opacus)
+2026-03-07 10:01:15,000 [hospital_node]   Epoch 1/1 — loss: 1.3856
+2026-03-07 10:01:15,000 [hospital_node.privacy] Privacy budget: 3.00 spent over 1 rounds (remaining 97.00)
+2026-03-07 10:01:15,000 [node.hospital_A] [hospital_A] Local loss: 1.3856
+2026-03-07 10:01:15,000 [node.hospital_A] [hospital_A] Uploading gradients
+2026-03-07 10:01:17,000 [node.hospital_A] [hospital_A] Sending update (loss=1.3856, aggregated=False, model v1)
+2026-03-07 10:01:17,000 [node.hospital_A] [hospital_A] Waiting for other hospitals to finish the round
 ```
 
 ---
@@ -89,16 +97,16 @@ python -m hospital_node.client --node hospital_B --rounds 3
 
 Expected output:
 ```
-2026-03-07 10:01:30 [hospital_node] Registering node 'hospital_B' ...
-2026-03-07 10:01:30 [hospital_node] Registered as hospital_B (model v1)
-2026-03-07 10:01:30 [hospital_node] === Round 1/3 ===
+2026-03-07 10:01:30,000 [hospital_node] Registering node 'hospital_B' ...
+2026-03-07 10:01:30,000 [node.hospital_B] [hospital_B] Registered (model v1, 100 samples)
+2026-03-07 10:01:30,000 [hospital_node] === Round 1/3 ===
 ...
-2026-03-07 10:01:45 [hospital_node] Update accepted (aggregated=True, model v2)
+2026-03-07 10:01:45,000 [node.hospital_B] [hospital_B] Sending update (loss=1.3702, aggregated=True, model v2)
 ```
 
 Once both nodes submit updates in the same round, the server aggregates automatically:
 ```
-[aggregator] Aggregation complete — new model version: 2
+2026-03-07 10:01:45,000 [INFO] [Aggregator] Round 1 | Nodes: 2 | Avg Loss: 1.3779
 ```
 
 ---
@@ -167,6 +175,7 @@ registered, pass that node's token via `HOSPITAL_A_TOKEN` / `HOSPITAL_B_TOKEN`.
 | `/node/register`      | POST   | Register a hospital node       |
 | `/training/update`    | POST   | Upload model weight updates    |
 | `/model/latest`       | GET    | Download latest global model with its SHA-256 (node or admin token) |
+| `/model/info`         | GET    | Model version, classes and privacy mode, without the weights (node or admin token) |
 | `/nodes`              | GET    | Enrolled hospitals and whether an update is waiting (admin token only) |
 | `/round/metrics`      | GET    | Per-round metrics (node or admin token) |
 | `/status`             | GET    | Server health check            |

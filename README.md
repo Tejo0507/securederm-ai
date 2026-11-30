@@ -2,19 +2,19 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F2027,50:203A43,100:2C5364&height=220&section=header&text=SecureDerm%20AI&fontSize=60&fontColor=00F5D4&animation=fadeIn&fontAlignY=38&desc=Federated%20Learning%20for%20Private%20Wound%20Diagnosis&descAlignY=58&descAlign=50" width="100%" />
 
-<img src="https://readme-typing-svg.demolab.com/?lines=Hospitals+train+locally.+Data+never+leaves+the+building.;Encrypted+gradients+in.+A+smarter+global+model+out.;Differential+privacy+by+default.+Zero+raw+images+shared.&font=Fira+Code&center=true&width=700&height=45&color=00F5D4&vCenter=true&size=20&pause=1200&background=00000000" />
+<img src="https://readme-typing-svg.demolab.com/?lines=Hospitals+train+locally.+Data+never+leaves+the+building.;Noised+weight+updates+in.+A+smarter+global+model+out.;Differential+privacy+by+default.+Zero+raw+images+shared.&font=Fira+Code&center=true&width=700&height=45&color=00F5D4&vCenter=true&size=20&pause=1200&background=00000000" />
 
 <br/>
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](#)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](#)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#)
-[![Next.js](https://img.shields.io/badge/Next.js-14-000000?style=for-the-badge&logo=next.js&logoColor=white)](#)
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js&logoColor=white)](#)
 [![Opacus](https://img.shields.io/badge/Opacus-Differential%20Privacy-6C3EF4?style=for-the-badge&logo=meta&logoColor=white)](#)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Tejo0507/securederm-ai/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Tejo0507/securederm-ai/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue?style=for-the-badge)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-605%20passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](#testing)
+[![Tests](https://img.shields.io/badge/tests-647%20passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](#testing)
 [![Security Audit](https://img.shields.io/badge/security-audited-critical?style=for-the-badge&logo=shieldsdotio&logoColor=white)](#security)
 [![CVEs](https://img.shields.io/badge/known%20CVEs-0-success?style=for-the-badge&logo=snyk&logoColor=white)](#security)
 
@@ -97,7 +97,7 @@ No hospital ever sees another hospital's data. Only model weights cross the wire
 | **Traceable models** | Each result carries the deployed checkpoint's fingerprint, also shown in the dashboard |
 | **Account controls** | Edit the hospital profile, change the password, or sign out of every device at once |
 | **Operational visibility** | Per-request correlation IDs in responses and logs, and a Prometheus `/metrics` endpoint on the aggregator |
-| **Real test coverage** | 496 automated tests across the model, aggregator, and web backend |
+| **Real test coverage** | 647 automated tests across the model, aggregator, and web backend, plus browser tests for the web app |
 
 <br/>
 
@@ -112,8 +112,8 @@ No hospital ever sees another hospital's data. Only model weights cross the wire
 | Aggregation server | FastAPI, Uvicorn |
 | Hospital node client | Python, Requests |
 | Web backend | FastAPI, SQLAlchemy, SQLite |
-| Web frontend | Next.js 14, React 18, Tailwind CSS, Framer Motion, Three.js, Recharts |
-| Testing | Pytest, HTTPX |
+| Web frontend | Next.js 15, React 18, Tailwind CSS, Framer Motion, Three.js, Recharts |
+| Testing | Pytest, HTTPX, Playwright |
 
 </div>
 
@@ -137,7 +137,12 @@ python -m aggregator.server
 
 ### 3. Spin up hospital nodes (separate terminals)
 
+A node trains on the images in `datasets/<node name>/`. The repository ships no
+patient data, so create synthetic datasets first:
+
 ```bash
+python -m scripts.generate_mock_data
+
 python -m hospital_node.client --node hospital_A
 python -m hospital_node.client --node hospital_B
 ```
@@ -176,7 +181,7 @@ pytest -v
 
 ## Web API
 
-All routes below live under `/api`, need a signed-in session cookie, and (for anything that changes data) the `X-CSRF-Token` header. With `ENV` unset, interactive docs are served at `/docs`.
+All routes below live under `/api`, need a signed-in session cookie (except `GET /models/{id}`), and (for anything that changes data) the `X-CSRF-Token` header. With `ENV` unset, interactive docs are served at `/docs`.
 
 | Endpoint | What it does |
 |---|---|
@@ -268,7 +273,7 @@ This project has been through a full security and data integrity audit. What tha
 
 <div align="center">
 
-[![Pytest](https://img.shields.io/badge/605%20tests-passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](#)
+[![Pytest](https://img.shields.io/badge/647%20tests-passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](#)
 
 </div>
 
