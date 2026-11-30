@@ -96,7 +96,8 @@ def generate_hospital_dataset(
             img.save(filename, "JPEG", quality=90)
             total += 1
 
-    print(f"Generated {total} images for {hospital_name} → {hospital_dir}")
+    # ASCII only: a redirected Windows console cannot encode an arrow character.
+    print(f"Generated {total} images for {hospital_name} -> {hospital_dir}")
     return hospital_dir
 
 
