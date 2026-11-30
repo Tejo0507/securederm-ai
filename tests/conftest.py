@@ -36,6 +36,8 @@ import tempfile
 _TEST_DB_DIR = tempfile.mkdtemp(prefix="securederm_test_")
 _TEST_UPLOAD_DIR = tempfile.mkdtemp(prefix="securederm_test_uploads_")
 _TEST_AUDIT_DIR = tempfile.mkdtemp(prefix="securederm_test_audit_")
+# A developer's .env must not change test results or send real email.
+os.environ["SECUREDERM_ENV_FILE"] = ""
 os.environ["DATABASE_URL"] = f"sqlite:///{os.path.join(_TEST_DB_DIR, 'test.db')}"
 os.environ.setdefault("PBKDF2_ITERATIONS", "1000")
 os.environ["UPLOAD_DIR"] = _TEST_UPLOAD_DIR

@@ -6,6 +6,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from pathlib import Path
 
+import config  # noqa: F401  (applies .env before DATABASE_URL is read below)
+
 _logger = logging.getLogger("web_backend.database")
 
 DB_PATH = Path(__file__).resolve().parent.parent / "securederm.db"
