@@ -48,6 +48,7 @@ class TestMain:
         monkeypatch.setattr(run_demo.subprocess, "Popen", fake_popen)
         monkeypatch.setattr(run_demo.subprocess, "run", fake_run)
         monkeypatch.setattr(run_demo, "wait_for_server", lambda url: True)
+        monkeypatch.setattr(run_demo, "server_already_running", lambda url: False)
         monkeypatch.setattr(
             run_demo, "save_round_metrics",
             lambda url, token="": [{"round": 1, "num_nodes": 2, "avg_loss": 1.0}],
@@ -113,6 +114,35 @@ class TestMain:
         monkeypatch.setattr(run_demo, "wait_for_server", lambda url: False)
 
         assert run_demo.main() == 1
+
+    def test_a_port_already_in_use_stops_the_demo_before_anything_starts(
+        self, pipeline, monkeypatch
+    ):
+        started = []
+        monkeypatch.setattr(run_demo, "server_already_running", lambda url: True)
+        monkeypatch.setattr(
+            run_demo.subprocess, "Popen", lambda command, **kwargs: started.append(command)
+        )
+
+        assert run_demo.main() == 1
+
+        assert started == []
+
+
+@pytest.mark.parametrize("outcome, running", [
+    (_Response(), True),
+    (requests.ReadTimeout("slow"), True),
+    (requests.ConnectionError(), False),
+])
+def test_server_already_running(monkeypatch, outcome, running):
+    def fake_get(url, timeout):
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(run_demo.requests, "get", fake_get)
+
+    assert run_demo.server_already_running("http://aggregator.test") is running
 
 
 class TestWaitForServer:

@@ -34,6 +34,17 @@ logging.basicConfig(
 logger = logging.getLogger("demo")
 
 
+def server_already_running(url: str) -> bool:
+    """Whether something already answers where the demo's aggregator would listen."""
+    try:
+        requests.get(f"{url}/status", timeout=2)
+    except requests.ConnectionError:
+        return False
+    except requests.RequestException:
+        pass   # it accepted the connection, then was slow or answered oddly
+    return True
+
+
 def wait_for_server(url: str, timeout: int = 30) -> bool:
     """Block until the aggregator responds or timeout."""
     deadline = time.time() + timeout
@@ -132,6 +143,16 @@ def main() -> int:
     procs: list[subprocess.Popen] = []
 
     try:
+        # An older aggregator holding the port would answer the health check
+        # while the new one failed to bind, and the demo would then train
+        # against it and be refused its metrics and model.
+        if server_already_running(AGGREGATOR_URL):
+            logger.error(
+                "Something is already listening at %s; stop it and run the demo again.",
+                AGGREGATOR_URL,
+            )
+            return 1
+
         # 1) Start aggregator server
         logger.info("Starting aggregator server ...")
         # One-off operator credential so this script can read metrics and
