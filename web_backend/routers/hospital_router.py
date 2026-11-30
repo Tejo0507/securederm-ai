@@ -64,6 +64,21 @@ def _clean_upload(content: bytes) -> tuple[str, bytes] | None:
     return f"{hashlib.sha256(clean).hexdigest()[:32]}{ext}", clean
 
 
+def _store(dest: Path, content: bytes) -> None:
+    """Write a new image, leaving nothing behind if the write fails.
+
+    A truncated file (a full disk, say) would keep the name derived from the
+    whole image, so uploading it again was counted as a duplicate and the
+    damaged copy stayed.
+    """
+    try:
+        with open(dest, "wb") as out:
+            out.write(content)
+    except OSError:
+        dest.unlink(missing_ok=True)
+        raise
+
+
 @router.post("/datasets/upload")
 async def upload_dataset(
     request: Request,
@@ -110,8 +125,7 @@ async def upload_dataset(
                 quota_hit = True
                 break
             existing_count += 1
-            with open(dest, "wb") as out:
-                out.write(clean)
+            _store(dest, clean)
         saved += 1
 
     # Recomputed from what's actually on disk rather than incremented by
