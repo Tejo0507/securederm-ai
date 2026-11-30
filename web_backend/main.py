@@ -172,9 +172,15 @@ async def _security_headers_and_body_limit(request: Request, call_next):
     if content_length and content_length.isdigit() and int(content_length) > MAX_REQUEST_BODY_BYTES:
         response = JSONResponse(status_code=413, content={"detail": "Request body too large."})
     else:
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            # Answered here rather than left to the outermost error handler,
+            # which runs outside the CORS layer: the browser then hid the reply
+            # and the dashboard reported the server as unreachable.
+            response = await unhandled_exception_handler(request, exc)
 
-    # Applied to the early 413 as well as to routed responses.
+    # Applied to the early 413 and to a 500 as well as to routed responses.
     # Defense-in-depth headers appropriate for a same-origin API server.
     # CSP is deliberately restrictive: this backend only ever serves JSON
     # (and cookies), never HTML it renders itself, so there's no reason to
@@ -275,7 +281,8 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     it can leak file paths, query text, or other internals. Log the real
     thing server-side and return a generic message instead."""
     logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
-    # This handler runs outside the middleware stack, so tag the response here.
+    # As a last resort this handler runs outside the middleware stack, so tag
+    # the response here.
     return JSONResponse(
         status_code=500,
         content={"detail": "Internal server error."},

@@ -151,6 +151,28 @@ class TestBodySizeLimit:
 
 
 class TestUnhandledExceptionHandler:
+    def test_the_browser_frontend_can_read_a_server_error(self):
+        # Without CORS headers the browser hides the 500 and the dashboard
+        # claims the backend is not running.
+        def _broken_get_db():
+            raise RuntimeError("boom")
+            yield  # pragma: no cover
+
+        app.dependency_overrides[get_db] = _broken_get_db
+        try:
+            with TestClient(
+                app, base_url="https://testserver", raise_server_exceptions=False
+            ) as isolated:
+                resp = isolated.get("/api/models", headers={"Origin": "http://localhost:3000"})
+        finally:
+            app.dependency_overrides.pop(get_db, None)
+
+        assert resp.status_code == 500
+        assert resp.headers["access-control-allow-origin"] == "http://localhost:3000"
+        assert resp.headers["access-control-allow-credentials"] == "true"
+        assert resp.headers["X-Content-Type-Options"] == "nosniff"
+        assert resp.headers["X-Request-ID"]
+
     def test_unexpected_error_returns_generic_500_not_internals(self):
         def _broken_get_db():
             raise RuntimeError("simulated database outage: connection refused on 10.0.0.5")
