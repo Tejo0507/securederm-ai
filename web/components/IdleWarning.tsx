@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { buttonClass } from "@/components/ui/Button";
 import { IconLock } from "@/components/ui/icons";
+import { trapTab } from "@/lib/trapTab";
 
 /**
  * "You'll be signed out soon" dialog. Staying signed in is a deliberate click or
@@ -19,10 +20,20 @@ export default function IdleWarning({
   onSignOut: () => void;
 }) {
   const stayButton = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const open = secondsLeft !== null;
 
   useEffect(() => {
     if (open) stayButton.current?.focus();
+  }, [open]);
+
+  // The dialog is modal: Tab must not wander into the page behind it. Listening
+  // on the window also catches Tab after a click on the backdrop took focus away.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => trapTab(e, panel.current);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
   const minutes = Math.floor((secondsLeft ?? 0) / 60);
@@ -40,6 +51,7 @@ export default function IdleWarning({
           className="fixed inset-0 z-[110] flex items-end justify-center bg-ink/50 p-4 backdrop-blur-sm sm:items-center dark:bg-black/70"
         >
           <motion.div
+            ref={panel}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}

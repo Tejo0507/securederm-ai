@@ -14,6 +14,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { buttonClass } from "@/components/ui/Button";
 import { IconAlert } from "@/components/ui/icons";
+import { trapTab } from "@/lib/trapTab";
 
 export interface ConfirmOptions {
   title: string;
@@ -110,19 +111,8 @@ function Dialog({
       onClose(false);
       return;
     }
-    if (e.key !== "Tab") return;
     // Keep keyboard focus inside the dialog while it is open.
-    const focusable = panel.current?.querySelectorAll<HTMLElement>("button:not([disabled])");
-    if (!focusable || focusable.length === 0) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    trapTab(e, panel.current);
   }
 
   return (
