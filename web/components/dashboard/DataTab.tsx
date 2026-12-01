@@ -23,17 +23,20 @@ const UPLOAD_BATCH_MAX_FILES = 100;
 const UPLOAD_BATCH_MAX_BYTES = 20 * 1024 * 1024;
 const UPLOAD_MAX_FILE_BYTES = 10 * 1024 * 1024; // mirrors MAX_FILE_SIZE_BYTES in the backend
 
+/** "1 image", "1,204 images". */
+const imageCount = (n: number) => `${n.toLocaleString()} ${n === 1 ? "image" : "images"}`;
+
 /**
  * "Added 3 new images, 2 already stored (5 in total)". Identical photos are
  * kept once, so a count of files sent would not match the total.
  */
 export function uploadSummary(accepted: number, duplicates: number, total: number): string {
-  const noun = (n: number) => `${n} ${n === 1 ? "image" : "images"}`;
   const added = accepted - duplicates;
-  if (accepted === 0) return `No images were added (${noun(total)} stored)`;
-  if (added === 0) return `Nothing new: ${duplicates === 1 ? "that image was" : `all ${duplicates} images were`} already stored (${noun(total)} in total)`;
+  if (accepted === 0) return `No images were added (${imageCount(total)} stored)`;
+  if (added === 0) return `Nothing new: ${duplicates === 1 ? "that image was" : `all ${duplicates} images were`} already stored (${imageCount(total)} in total)`;
   const already = duplicates > 0 ? `, ${duplicates} already stored` : "";
-  return `Added ${noun(added)}${already} (${total.toLocaleString()} in total)`;
+  return `Added ${imageCount(added)}${already} (${total.toLocaleString()} in total)`;
+
 }
 
 /** What the summary leaves out: the files that did not make it in, and why. */
@@ -102,7 +105,7 @@ export default function DataTab() {
       const res = await apiFetch<{ deleted_images: number }>("/api/datasets", { method: "DELETE" });
       setMsgIsError(false);
       setMsgIsPartial(false);
-      setMsg(`Deleted ${res.deleted_images} images`);
+      setMsg(`Deleted ${imageCount(res.deleted_images)}`);
       loadDatasets();
     } catch (err: unknown) {
       setMsgIsError(true);
@@ -209,7 +212,7 @@ export default function DataTab() {
     } catch (err: unknown) {
       setMsgIsError(true);
       setMsg(
-        (uploaded > 0 ? `Uploaded ${uploaded} images before failing: ` : "") +
+        (uploaded > 0 ? `Uploaded ${imageCount(uploaded)} before failing: ` : "") +
           (err instanceof Error ? err.message : "Upload failed. Is the backend running?"),
       );
     } finally {
@@ -276,7 +279,7 @@ export default function DataTab() {
           title="Your datasets"
           description={
             datasets && datasets.length > 0
-              ? `${datasets.length} ${datasets.length === 1 ? "dataset" : "datasets"}, ${totalImages.toLocaleString()} images in total.`
+              ? `${datasets.length} ${datasets.length === 1 ? "dataset" : "datasets"}, ${imageCount(totalImages)} in total.`
               : undefined
           }
         />
