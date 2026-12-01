@@ -41,16 +41,20 @@ function VerifyEmailInner() {
       .then((hospital) => {
         cacheHospital(hospital);
         setStatus("success");
-        setTimeout(() => router.push("/dashboard"), 1200);
       })
       .catch((err: unknown) => {
         setStatus("error");
         setError(err instanceof Error ? err.message : "Verification failed.");
       });
-    // Only run once per mount: re-running on every `router` identity change
-    // would re-submit an already-consumed, now-invalid token.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  // Move on to the dashboard after a moment, unless the person has already
+  // gone somewhere else: leaving the page cancels the timer.
+  useEffect(() => {
+    if (status !== "success") return;
+    const timer = setTimeout(() => router.push("/dashboard"), 1200);
+    return () => clearTimeout(timer);
+  }, [status, router]);
 
   if (status === "verifying") {
     return (
