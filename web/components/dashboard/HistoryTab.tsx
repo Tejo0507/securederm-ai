@@ -25,6 +25,23 @@ const PAGE_SIZE = 20;
 
 type UnknownFilter = "all" | "unknown" | "recognized";
 
+/** The last day the API can express: it reads four-digit years only. */
+const LAST_DAY = "9999-12-31";
+
+/** A date field accepts years of up to six digits, which the API cannot. */
+const isApiDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date);
+
+/** Why the chosen dates cannot be searched, or "" when they can. */
+function dateProblem(from: string, to: string): string {
+  if ([from, to].some((date) => date !== "" && !isApiDate(date))) {
+    return "Enter dates with a four-digit year.";
+  }
+  if (from !== "" && to !== "" && from > to) {
+    return "The start date is after the end date, so nothing can match.";
+  }
+  return "";
+}
+
 /** The day after a YYYY-MM-DD date, because the API's `until` is exclusive. */
 function nextDay(date: string): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + 24 * 60 * 60 * 1000)
@@ -44,7 +61,8 @@ function filterParams(
   // Dates are UTC days, matching how the API stores timestamps; `to` is
   // inclusive in the UI, so the exclusive API bound is the following day.
   if (from) params.set("since", from);
-  if (to) params.set("until", nextDay(to));
+  // There is no day after the last one, and no entry later than it either.
+  if (to && to !== LAST_DAY) params.set("until", nextDay(to));
   return params;
 }
 
@@ -84,7 +102,8 @@ export default function HistoryTab() {
     }
   }, [label, summary]);
 
-  const rangeInvalid = from !== "" && to !== "" && from > to;
+  const rangeError = dateProblem(from, to);
+  const rangeInvalid = rangeError !== "";
 
   useEffect(() => {
     if (rangeInvalid) return;
@@ -337,7 +356,7 @@ export default function HistoryTab() {
             <div className="space-y-2 px-5 pt-4 sm:px-6">
               {rangeInvalid && (
                 <Notice tone="warning" role="status">
-                  The start date is after the end date, so nothing can match.
+                  {rangeError}
                 </Notice>
               )}
               {error && (
