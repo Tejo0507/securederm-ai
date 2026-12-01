@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiDownload, apiFetch } from "@/lib/api";
 import { expectSessionEnd } from "@/lib/session";
@@ -81,6 +81,14 @@ function ProfileForm({ hospital, onProfileUpdated }: Props) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+
+  // The dashboard first paints from a cached copy of the account. Take the
+  // server's values when they arrive, or "Save changes" would write the stale
+  // ones back over a change made on another device.
+  useEffect(() => {
+    setName(hospital.name);
+    setLocation(hospital.location ?? "");
+  }, [hospital.name, hospital.location]);
 
   const unchanged = name.trim() === hospital.name && location.trim() === (hospital.location ?? "");
 
