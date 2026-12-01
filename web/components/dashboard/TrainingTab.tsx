@@ -188,7 +188,8 @@ export default function TrainingTab() {
           <div className="px-5 py-5 sm:px-6">
             <p className="label-mono text-ink-3">Current loss</p>
             <p className="mt-2 font-mono text-2xl font-medium text-ink tabular">
-              {status && (active || status.metrics.length > 0) ? (
+              {/* The API reports 0 until a run has produced its first loss. */}
+              {status && status.loss > 0 ? (
                 status.loss.toFixed(4)
               ) : (
                 <span className="font-sans text-lg font-normal text-ink-3">None yet</span>
