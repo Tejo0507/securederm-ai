@@ -44,8 +44,9 @@ export default function ModelInfoBanner() {
   if (!info.available) {
     return (
       <Notice tone="warning" title="No trained model is deployed yet">
-        Diagnoses are unavailable until federated training has produced a model. Start a run from the
-        Training section.
+        Diagnoses are unavailable until federated training has produced a model. Ask your administrator
+        to train one with the aggregation server and hospital nodes. The Training section only simulates a
+        run and does not produce a model.
       </Notice>
     );
   }

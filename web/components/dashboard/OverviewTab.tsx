@@ -147,8 +147,8 @@ export default function OverviewTab({ hospital, setTab }: { hospital: HospitalIn
             />
             <ActionRow
               icon={<IconPulse size={16} />}
-              title="Start federated training"
-              body="Run a training round across the network"
+              title="Simulate federated training"
+              body="Play through a training run across the network"
               onClick={() => setTab("training")}
             />
             <ActionRow
