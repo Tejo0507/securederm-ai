@@ -66,7 +66,10 @@ export default function DashboardPage() {
     // link in the same tab, or the browser's back/forward buttons).
     const syncFromHash = () => {
       const fromHash = window.location.hash.slice(1);
-      setTabState(TAB_KEYS.includes(fromHash as Tab) ? (fromHash as Tab) : "overview");
+      if (TAB_KEYS.includes(fromHash as Tab)) setTabState(fromHash as Tab);
+      // No hash is the start of the dashboard. Any other one is an anchor on
+      // this page ("Skip to content" goes to #main), not a change of section.
+      else if (!fromHash) setTabState("overview");
     };
     syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
